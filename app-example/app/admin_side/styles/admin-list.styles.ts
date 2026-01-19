@@ -1,0 +1,161 @@
+import { Platform, StyleSheet } from 'react-native';
+
+const FONT_MONO = Platform.select({
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'monospace',
+});
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0A0A0A',
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 40,
+    gap: 18,
+  },
+  backgroundLogo: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    width: 320,
+    height: 320,
+    transform: [{ translateX: -160 }, { translateY: -160 }],
+    opacity: 0.08,
+  },
+  hero: {
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: '#101014',
+    borderWidth: 1,
+    borderColor: 'rgba(157, 0, 255, 0.3)',
+    overflow: 'hidden',
+  },
+  heroGlow: {
+    position: 'absolute',
+    right: -40,
+    top: -40,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: '#9D00FF',
+    opacity: 0.2,
+  },
+  heroGrid: {
+    position: 'absolute',
+    left: -40,
+    bottom: -40,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 255, 255, 0.2)',
+  },
+  heroTitle: {
+    fontSize: 22,
+    color: '#FFFFFF',
+    fontFamily: FONT_MONO,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+  heroSubtitle: {
+    marginTop: 6,
+    fontSize: 14,
+    color: '#42E2FF',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
+  },
+  heroBadge: {
+    marginTop: 16,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 255, 255, 0.4)',
+    backgroundColor: 'rgba(0, 255, 255, 0.1)',
+  },
+  heroBadgeText: {
+    fontSize: 12,
+    color: '#8CEBFF',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontFamily: FONT_MONO,
+  },
+  sectionHeader: {
+    gap: 6,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontFamily: FONT_MONO,
+  },
+  sectionSubtitle: {
+    fontSize: 13,
+    color: '#9BA1A6',
+  },
+  cardGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  entityCard: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(66, 226, 255, 0.25)',
+    backgroundColor: 'rgba(10, 10, 10, 0.9)',
+  },
+  entityHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  entityTitle: {
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+  entitySubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    color: '#7B7F86',
+  },
+  entityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(66, 226, 255, 0.4)',
+    backgroundColor: 'rgba(66, 226, 255, 0.08)',
+  },
+  entityBadgeText: {
+    fontSize: 11,
+    color: '#42E2FF',
+    textTransform: 'uppercase',
+    fontFamily: FONT_MONO,
+  },
+  entityFooter: {
+    marginTop: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  entityMetaLabel: {
+    fontSize: 12,
+    color: '#8A9096',
+  },
+  entityMetaValue: {
+    fontSize: 12,
+    color: '#42E2FF',
+    fontFamily: FONT_MONO,
+  },
+  cardPressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.98 }],
+  },
+});
