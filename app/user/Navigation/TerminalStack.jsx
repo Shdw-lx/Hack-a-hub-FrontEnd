@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import TerminalScreen from '../Community/TerminalScreen';
+import TerminalScreen from '../Community/TerminalScreen.jsx';
 
 const Stack = createNativeStackNavigator();
 

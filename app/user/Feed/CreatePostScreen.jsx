@@ -1,5 +1,16 @@
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useState } from 'react';
+import {
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useEffect, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -26,10 +37,25 @@ export default function CreatePostScreen({ onBack, postType = 'text', navigation
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const { token } = useAuth();
   const { showAlert } = useAppAlert();
   const isMedia = postType === 'media';
   const { contentStyle } = useResponsive();
+  const keyboardOffset = Platform.OS === 'ios' ? 96 : 0;
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'android' ? 'keyboardDidShow' : 'keyboardWillShow';
+    const hideEvent = Platform.OS === 'android' ? 'keyboardDidHide' : 'keyboardWillHide';
+    const show = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates?.height ?? 0);
+    });
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const addTags = (raw) => {
     const candidates = raw
@@ -157,81 +183,93 @@ export default function CreatePostScreen({ onBack, postType = 'text', navigation
   return (
     <BackNavigator onBack={onBack} style={styles.container}>
       <BackgroundPulse />
-      <ScrollView style={styles.container} contentContainerStyle={[styles.content, contentStyle]}>
-        <MotionView delay={40}>
-          <FormShell
-            title="Create Post"
-            subtitle={isMedia ? 'Add a media drop' : 'Broadcast to the grid'}>
-            {loading ? <Loader /> : null}
-            {uploading ? (
-              <View style={styles.uploadRow}>
-                <Loader />
-                <Text style={styles.uploadText}>
-                  Uploading{uploadProgress ? ` ${uploadProgress}%` : ''}
-                </Text>
-              </View>
-            ) : null}
-            <InputField
-              label="Title"
-              placeholder="Add a title"
-              value={title}
-              onChangeText={setTitle}
-            />
-            <View style={styles.tagsBlock}>
-              <Text style={styles.tagsLabel}>Tags</Text>
-              <View style={styles.tagsWrap}>
-                {tags.map((tag) => (
-                  <Pressable key={tag} onPress={() => removeTag(tag)} style={styles.tagPill}>
-                    <Text style={styles.tagText}>#{tag}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-            <View style={styles.descriptionBlock}>
-              <Text style={styles.descriptionLabel}>Description</Text>
-              <View style={styles.descriptionShell}>
-                <TextInput
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder="Share your update"
-                  placeholderTextColor={Colors.textSecondary}
-                  style={styles.descriptionInput}
-                  multiline
-                  textAlignVertical="top"
-                />
-              </View>
-            </View>
-            <View style={styles.tagInputShell}>
-              <TextInput
-                value={tagInput}
-                onChangeText={setTagInput}
-                placeholder="Add a tag and press enter"
-                placeholderTextColor={Colors.textSecondary}
-                style={styles.tagInput}
-                onSubmitEditing={handleTagSubmit}
-                returnKeyType="done"
-              />
-              <Pressable style={styles.tagAdd} onPress={handleTagSubmit}>
-                <Text style={styles.tagAddText}>Add</Text>
-              </Pressable>
-            </View>
-            {isMedia ? (
-              <View style={styles.mediaBlock}>
-                <Text style={styles.mediaLabel}>Media</Text>
-                <Pressable style={styles.mediaButton} onPress={handlePickImage}>
-                  <Text style={styles.mediaButtonText}>
-                    {imageURL ? 'Replace Image' : 'Upload Image'}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={keyboardOffset}>
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[
+            styles.content,
+            contentStyle,
+            { paddingBottom: Spacing.lg + (Platform.OS === 'android' ? keyboardHeight : 0) },
+          ]}
+          keyboardShouldPersistTaps="handled">
+          <MotionView delay={40}>
+            <FormShell
+              title="Create Post"
+              subtitle={isMedia ? 'Add a media drop' : 'Broadcast to the grid'}>
+              {loading ? <Loader /> : null}
+              {uploading ? (
+                <View style={styles.uploadRow}>
+                  <Loader />
+                  <Text style={styles.uploadText}>
+                    Uploading{uploadProgress ? ` ${uploadProgress}%` : ''}
                   </Text>
-                </Pressable>
-                {imageURL ? (
-                  <Image source={{ uri: imageURL }} style={styles.mediaPreview} />
-                ) : null}
+                </View>
+              ) : null}
+              <InputField
+                label="Title"
+                placeholder="Add a title"
+                value={title}
+                onChangeText={setTitle}
+              />
+              <View style={styles.tagsBlock}>
+                <Text style={styles.tagsLabel}>Tags</Text>
+                <View style={styles.tagsWrap}>
+                  {tags.map((tag) => (
+                    <Pressable key={tag} onPress={() => removeTag(tag)} style={styles.tagPill}>
+                      <Text style={styles.tagText}>#{tag}</Text>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
-            ) : null}
-            <NeonButton label="Publish" onPress={handlePublish} />
-          </FormShell>
-        </MotionView>
-      </ScrollView>
+              <View style={styles.descriptionBlock}>
+                <Text style={styles.descriptionLabel}>Description</Text>
+                <View style={styles.descriptionShell}>
+                  <TextInput
+                    value={description}
+                    onChangeText={setDescription}
+                    placeholder="Share your update"
+                    placeholderTextColor={Colors.textSecondary}
+                    style={styles.descriptionInput}
+                    multiline
+                    textAlignVertical="top"
+                  />
+                </View>
+              </View>
+              <View style={styles.tagInputShell}>
+                <TextInput
+                  value={tagInput}
+                  onChangeText={setTagInput}
+                  placeholder="Add a tag and press enter"
+                  placeholderTextColor={Colors.textSecondary}
+                  style={styles.tagInput}
+                  onSubmitEditing={handleTagSubmit}
+                  returnKeyType="done"
+                />
+                <Pressable style={styles.tagAdd} onPress={handleTagSubmit}>
+                  <Text style={styles.tagAddText}>Add</Text>
+                </Pressable>
+              </View>
+              {isMedia ? (
+                <View style={styles.mediaBlock}>
+                  <Text style={styles.mediaLabel}>Media</Text>
+                  <Pressable style={styles.mediaButton} onPress={handlePickImage}>
+                    <Text style={styles.mediaButtonText}>
+                      {imageURL ? 'Replace Image' : 'Upload Image'}
+                    </Text>
+                  </Pressable>
+                  {imageURL ? (
+                    <Image source={{ uri: imageURL }} style={styles.mediaPreview} />
+                  ) : null}
+                </View>
+              ) : null}
+              <NeonButton label="Publish" onPress={handlePublish} />
+            </FormShell>
+          </MotionView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </BackNavigator>
   );
 }

@@ -1,16 +1,20 @@
 import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 
 import TVReveal from '../components/TVReveal';
+import { useBadges } from '../state/BadgeContext';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
 
 export default function HomeTabBar({ state, navigation }) {
+  const insets = useSafeAreaInsets();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const { width } = useWindowDimensions();
   const isCompact = width < 480;
   const showLabels = width >= 420;
+  const badges = useBadges();
   const currentRoute = state.routes[state.index];
   const focusedRouteName = getFocusedRouteNameFromRoute(currentRoute);
   const hideTabBar =
@@ -23,7 +27,9 @@ export default function HomeTabBar({ state, navigation }) {
 
   const isFocused = (routeName) => state.routes[state.index].name === routeName;
   const chatRoute = state.routes.find((route) => route.name === 'ChatTab');
-  const unreadCount = chatRoute?.params?.unreadCount ?? 0;
+  const unreadCount = coerceCount(badges?.chatUnread ?? chatRoute?.params?.unreadCount ?? 0);
+  const terminalRoute = state.routes.find((route) => route.name === 'TerminalTab');
+  const terminalUnread = coerceCount(badges?.terminalUnread ?? terminalRoute?.params?.terminalUnread ?? 0);
 
   const openCreate = (postType) => {
     setShowCreateModal(false);
@@ -35,7 +41,7 @@ export default function HomeTabBar({ state, navigation }) {
 
   return (
     <>
-      <View style={styles.tabBar}>
+      <View style={[styles.tabBar, { paddingBottom: insets.bottom + Spacing.sm }]}>
         <Pressable
           onPress={() => navigation.navigate('FeedTab')}
           style={[
@@ -105,11 +111,14 @@ export default function HomeTabBar({ state, navigation }) {
             isCompact && styles.tabButtonCompact,
             isFocused('TerminalTab') && styles.tabButtonActive,
           ]}>
-          <MaterialIcons
-            name="terminal"
-            size={18}
-            color={isFocused('TerminalTab') ? Colors.secondary : Colors.textSecondary}
-          />
+          <View style={styles.tabIconWrap}>
+            <MaterialIcons
+              name="terminal"
+              size={18}
+              color={isFocused('TerminalTab') ? Colors.secondary : Colors.textSecondary}
+            />
+            {terminalUnread > 0 ? <View style={styles.tabDot} /> : null}
+          </View>
           {showLabels ? (
             <Text style={isFocused('TerminalTab') ? styles.tabTextActive : styles.tabText}>
               Terminal
@@ -183,6 +192,15 @@ export default function HomeTabBar({ state, navigation }) {
   );
 }
 
+function coerceCount(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
 const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
@@ -229,6 +247,17 @@ const styles = StyleSheet.create({
     color: Colors.panelAccent,
     fontSize: 9,
     fontFamily: Fonts.display,
+  },
+  tabDot: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: Colors.panelAccent,
+    backgroundColor: 'rgba(10, 26, 36, 0.95)',
   },
   tabButtonActive: {
     backgroundColor: Colors.surfaceGlow,

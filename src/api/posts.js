@@ -57,3 +57,28 @@ export function addComment(token, id, payload) {
     body: payload,
   });
 }
+
+export function updateComment(token, postId, commentId, payload) {
+  return request(
+    `/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: 'PUT',
+      token,
+      body: payload,
+    }
+  );
+}
+
+export function deleteComment(token, postId, commentId) {
+  return request(
+    `/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`,
+    { method: 'DELETE', token }
+  );
+}
+
+export function reportComment(token, postId, commentId, payload) {
+  return request(
+    `/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/report`,
+    { method: 'POST', token, body: payload }
+  );
+}

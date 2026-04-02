@@ -120,10 +120,10 @@ export default function ChatListScreen({ onOpenChat, onNewChat, onViewHistory, n
                   <View style={styles.card}>
                     <View style={styles.cardLeft}>
                       <Text style={styles.name}>{resolveName(chat, userCache)}</Text>
-                      <Text style={styles.last}>{chat.last}</Text>
+                      <Text style={styles.last}>{safeText(chat.last)}</Text>
                     </View>
                     <View style={styles.cardMeta}>
-                      <Text style={styles.time}>{chat.time}</Text>
+                      <Text style={styles.time}>{safeText(chat.time)}</Text>
                       {chat.unread > 0 ? (
                         <View style={styles.badge}>
                           <Text style={styles.badgeText}>
@@ -171,7 +171,7 @@ export default function ChatListScreen({ onOpenChat, onNewChat, onViewHistory, n
 }
 
 function normalizeConversation(raw = {}, currentUid) {
-  const id = raw.id ?? raw._id ?? raw.chatId ?? raw.conversationId;
+  const id = safeId(raw.id ?? raw._id ?? raw.chatId ?? raw.conversationId);
   const participants = Array.isArray(raw.participants) ? raw.participants : [];
   const otherUid =
     participants.find((participant) => participant !== currentUid) ??
@@ -179,12 +179,16 @@ function normalizeConversation(raw = {}, currentUid) {
     raw.receiverUid ??
     null;
   const unreadCounts = raw.unreadCounts ?? {};
-  const unread =
-    typeof unreadCounts?.[currentUid] === 'number'
-      ? unreadCounts[currentUid]
-      : Number(raw.unreadCount ?? 0);
+  const unread = coerceCount(
+    raw.unread ??
+      unreadCounts?.[currentUid] ??
+      raw.userCount ??
+      raw.usercount ??
+      raw.unreadCount ??
+      0
+  );
   const name = 'New Chat';
-  const lastMessage = raw.lastMessage || 'No messages yet';
+  const lastMessage = toDisplayText(raw.lastMessage, 'No messages yet');
   const lastTime = formatTime(raw.lastMessageAt || raw.updatedAt || raw.createdAt);
 
   return {
@@ -235,6 +239,59 @@ function hydrateChat(chat, userCache) {
       avatar: cached.photoURL ?? chat.receiver?.avatar,
     },
   };
+}
+
+function safeText(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function safeId(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'object') {
+    const candidate = value.id ?? value._id ?? null;
+    if (typeof candidate === 'string') return candidate;
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
+}
+
+function coerceCount(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function toDisplayText(value, fallback = '') {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') return value || fallback;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (typeof value === 'object') {
+    const candidate =
+      value.text ?? value.body ?? value.message ?? value.title ?? null;
+    if (typeof candidate === 'string' && candidate.trim().length) return candidate;
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
 }
 
 const styles = StyleSheet.create({

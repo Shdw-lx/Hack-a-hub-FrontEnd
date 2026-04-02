@@ -1,6 +1,7 @@
 import {
   Animated,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,8 +19,10 @@ import BackgroundPulse from '../components/BackgroundPulse';
 import useResponsive from '../components/useResponsive';
 import Loader from '../components/Loader';
 import ScreenTour from '../components/ScreenTour';
+import { useAppAlert } from '../components/AppAlertProvider';
 import { useAuth } from '../state/AuthContext';
 import badgeCatalog from '../../../src/constants/badgeCatalog';
+import { getMyGithubSkills } from '../../../src/api/github';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
 
 export default function ProfileScreen({
@@ -27,19 +30,24 @@ export default function ProfileScreen({
   onLogout,
   onViewBadges,
   profile: profileProp,
+  navigation,
 }) {
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const isCompact = width < 480;
   const { contentStyle } = useResponsive();
-  const { profile, profileLoading } = useAuth();
+  const { profile, profileLoading, token, refreshProfile } = useAuth();
+  const { showAlert } = useAppAlert();
   const resolvedProfile = profileProp ?? profile;
-  const skills = Array.isArray(resolvedProfile?.stackConfirmed)
+  const localSkills = Array.isArray(resolvedProfile?.stackConfirmed)
     ? resolvedProfile.stackConfirmed
     : [];
+  const [githubSkills, setGithubSkills] = useState([]);
+  const [githubSkillLoading, setGithubSkillLoading] = useState(false);
+  const githubUsername = resolvedProfile?.githubUsername ?? '';
   const stats = resolvedProfile?.stats ?? {};
   const activity = resolvedProfile?.activity ?? [];
-  const hasSkills = skills.length > 0;
+  const hasSkills = githubSkills.length > 0 || localSkills.length > 0;
   const hasStats = Boolean(stats && Object.keys(stats).length > 0);
   const hasActivity = activity.length > 0;
   const displayName = resolvedProfile?.username ?? 'Profile';
@@ -57,7 +65,6 @@ export default function ProfileScreen({
   const prevBadgeCount = useRef(0);
   const toastAnim = useRef(new Animated.Value(0)).current;
   const [toastText, setToastText] = useState('');
-  const { refreshProfile } = useAuth();
   const statTiles = [
     { id: 'posts', label: 'Posts', value: stats.postsCount ?? 0 },
     { id: 'comments', label: 'Comments', value: stats.commentsCount ?? 0 },
@@ -110,6 +117,33 @@ export default function ProfileScreen({
     useCallback(() => {
       refreshProfile?.();
     }, [refreshProfile])
+  );
+
+  const fetchGithubSkills = useCallback(async () => {
+    if (!token || !githubUsername) {
+      setGithubSkills([]);
+      return;
+    }
+    setGithubSkillLoading(true);
+    try {
+      const data = await getMyGithubSkills(token);
+      const items = Array.isArray(data?.skills) ? data.skills : [];
+      setGithubSkills(items);
+    } catch (error) {
+      setGithubSkills([]);
+      if (error?.status && error.status === 400) {
+        return;
+      }
+      showAlert('GitHub Load Failed', error.message);
+    } finally {
+      setGithubSkillLoading(false);
+    }
+  }, [token, githubUsername, showAlert]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchGithubSkills();
+    }, [fetchGithubSkills])
   );
 
   const pulseBorder = pulseAnim.interpolate({
@@ -176,6 +210,23 @@ export default function ProfileScreen({
                 <Text style={styles.progressHint}>Progress will appear here.</Text>
               )}
               <NeonButton label="Edit Profile" onPress={onEditProfile} />
+              {Platform.OS === 'web' ? (
+                <Pressable
+                  style={styles.adminButton}
+                  onPress={() => {
+                    const parent = navigation?.getParent?.();
+                    const root = parent?.getParent?.();
+                    if (root?.navigate) {
+                      root.navigate('Admin');
+                      return;
+                    }
+                    if (parent?.navigate) {
+                      parent.navigate('Admin');
+                    }
+                  }}>
+                  <Text style={styles.adminButtonText}>Admin Console</Text>
+                </Pressable>
+              ) : null}
             </Animated.View>
           </MotionView>
 
@@ -225,8 +276,18 @@ export default function ProfileScreen({
                   isCompact && styles.cardCompact,
                   { borderColor: pulseBorder, shadowOpacity: pulseShadow },
                 ]}>
-                {hasSkills ? (
-                  skills.map((skill) => (
+                {githubSkillLoading ? <Text style={styles.emptyText}>Syncing GitHub…</Text> : null}
+                {githubSkills.length ? (
+                  githubSkills.map((skill) => (
+                    <View key={skill.lang} style={styles.skillRow}>
+                      <Text style={styles.skillLabel}>{skill.lang}</Text>
+                      <View style={styles.skillBar}>
+                        <View style={[styles.skillFill, { width: `${Math.max(6, Math.round(skill.pct))}%` }]} />
+                      </View>
+                    </View>
+                  ))
+                ) : localSkills.length ? (
+                  localSkills.map((skill) => (
                     <View key={skill} style={styles.skillRow}>
                       <Text style={styles.skillLabel}>#{skill}</Text>
                       <View style={styles.skillBar}>
@@ -236,6 +297,45 @@ export default function ProfileScreen({
                   ))
                 ) : (
                   <Text style={styles.emptyText}>No skills yet.</Text>
+                )}
+              </Animated.View>
+            </View>
+          </MotionView>
+
+          <MotionView delay={240}>
+            <View
+              style={[
+                styles.cardStack,
+                styles.githubStack,
+                isCompact && styles.stackCompact,
+              ]}>
+              <Text style={styles.cardTitleFloating}>GitHub</Text>
+              <Animated.View
+                style={[
+                  styles.githubCard,
+                  isCompact && styles.cardCompact,
+                  { borderColor: pulseBorder, shadowOpacity: pulseShadow },
+                ]}>
+                {githubUsername ? (
+                  <>
+                    <Text style={styles.githubHandle}>@{githubUsername}</Text>
+                    <Text style={styles.githubHint}>Skills are computed from your public repos.</Text>
+                    <View style={styles.githubActions}>
+                      <Pressable style={styles.githubButton} onPress={onEditProfile}>
+                        <Text style={styles.githubButtonText}>Update</Text>
+                      </Pressable>
+                      <Pressable style={styles.githubButtonGhost} onPress={fetchGithubSkills}>
+                        <Text style={styles.githubButtonGhostText}>Refresh</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.githubHint}>Link your GitHub username to unlock auto skills.</Text>
+                    <Pressable style={styles.githubButton} onPress={onEditProfile}>
+                      <Text style={styles.githubButtonText}>Link GitHub</Text>
+                    </Pressable>
+                  </>
                 )}
               </Animated.View>
             </View>
@@ -363,8 +463,73 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 220,
   },
+  githubStack: {
+    flex: 1,
+    minWidth: 240,
+  },
   badgeStack: {
     width: '100%',
+  },
+  githubCard: {
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.panelBorder,
+    backgroundColor: 'rgba(10, 16, 24, 0.88)',
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+    shadowColor: Colors.panelAccent,
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  githubHandle: {
+    color: Colors.secondary,
+    fontSize: 16,
+    fontFamily: Fonts.title,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  githubHint: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontFamily: Fonts.body,
+  },
+  githubActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
+  },
+  githubButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Colors.panelAccent,
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing.sm,
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 26, 36, 0.35)',
+  },
+  githubButtonText: {
+    color: Colors.panelAccent,
+    textTransform: 'uppercase',
+    fontSize: 11,
+    letterSpacing: 0.8,
+    fontFamily: Fonts.display,
+  },
+  githubButtonGhost: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing.sm,
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 16, 24, 0.25)',
+  },
+  githubButtonGhostText: {
+    color: Colors.textSecondary,
+    textTransform: 'uppercase',
+    fontSize: 11,
+    letterSpacing: 0.8,
+    fontFamily: Fonts.display,
   },
   profileHeader: {
     alignItems: 'center',
@@ -611,6 +776,22 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     alignItems: 'center',
     paddingBottom: Spacing.lg,
+  },
+  adminButton: {
+    alignSelf: 'stretch',
+    borderWidth: 1,
+    borderColor: Colors.panelBorder,
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing.sm,
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 16, 24, 0.35)',
+  },
+  adminButtonText: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    fontFamily: Fonts.display,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   badgeCard: {
     backgroundColor: Colors.surface,

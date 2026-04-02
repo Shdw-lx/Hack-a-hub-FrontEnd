@@ -58,6 +58,21 @@ export function sendMessage(token, chatId, text) {
   });
 }
 
+export function updateMessage(token, chatId, msgId, text) {
+  return request(`/api/messages/${encodeURIComponent(chatId)}/${encodeURIComponent(msgId)}`, {
+    method: 'PUT',
+    token,
+    body: { text },
+  });
+}
+
+export function deleteMessage(token, chatId, msgId) {
+  return request(`/api/messages/${encodeURIComponent(chatId)}/${encodeURIComponent(msgId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function markMessagesRead(token, chatId) {
   return request(`/api/messages/${encodeURIComponent(chatId)}/read`, {
     method: 'POST',

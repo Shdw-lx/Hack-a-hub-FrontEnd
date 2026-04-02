@@ -15,6 +15,17 @@ export function AppAlertProvider({ children }) {
   });
   const timerRef = useRef(null);
 
+  const normalizeText = (value) => {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  };
+
   const showAlert = (title, message, options = {}) => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
@@ -22,8 +33,8 @@ export function AppAlertProvider({ children }) {
     }
     setState({
       visible: true,
-      title: title ?? 'Alert',
-      message: message ?? '',
+      title: normalizeText(title) || 'Alert',
+      message: normalizeText(message),
       type: options.type ?? 'error',
     });
     const duration = typeof options.duration === 'number' ? options.duration : 2800;

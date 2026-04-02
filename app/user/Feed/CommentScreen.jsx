@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import BackNavigator from '../components/BackNavigator';
 import BackgroundPulse from '../components/BackgroundPulse';
@@ -33,7 +33,20 @@ export default function CommentScreen({ route, navigation }) {
   const { showAlert } = useAppAlert();
   const postId = route?.params?.postId ?? null;
   const post = route?.params?.post ?? null;
-  
+  const prefill = route?.params?.prefill ?? '';
+  const replyTo = route?.params?.replyTo ?? null;
+
+  useEffect(() => {
+    if (typeof prefill !== 'string' || !prefill.trim()) return;
+    setDraft((prev) => (prev.trim().length ? prev : prefill));
+  }, [prefill]);
+
+  const replyLabel = useMemo(() => {
+    if (!replyTo) return null;
+    const handle = replyTo?.handle ?? replyTo?.author ?? null;
+    if (typeof handle === 'string' && handle.trim().length) return handle.trim();
+    return null;
+  }, [replyTo]);
 
   const handleBack = () => {
     if (draft.trim().length > 0) {
@@ -45,7 +58,7 @@ export default function CommentScreen({ route, navigation }) {
 
   const handleSubmit = async () => {
     if (!draft.trim()) {
-      return;f
+      return;
     }
     const resolvedPostId = postId;
     if (!resolvedPostId || !token) {
@@ -101,6 +114,15 @@ export default function CommentScreen({ route, navigation }) {
           <MotionView delay={120}>
             {submitting ? <Loader /> : null}
             <Text style={styles.label}>Your Comment</Text>
+            {replyLabel ? (
+              <View style={styles.replyChip}>
+                <MaterialIcons name="reply" size={16} color={Colors.panelAccent} />
+                <Text style={styles.replyChipText}>Replying to {replyLabel}</Text>
+                <Pressable onPress={() => navigation.setParams({ replyTo: null, prefill: '' })}>
+                  <MaterialIcons name="close" size={16} color={Colors.textSecondary} />
+                </Pressable>
+              </View>
+            ) : null}
             <View style={styles.inputShell}>
               <TextInput
                 value={draft}
@@ -195,6 +217,23 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.surface,
     position: 'relative',
+  },
+  replyChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: Colors.panelBorder,
+    backgroundColor: 'rgba(10, 26, 36, 0.25)',
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  replyChipText: {
+    flex: 1,
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontFamily: Fonts.body,
   },
   input: {
     minHeight: 180,

@@ -2,6 +2,8 @@ import { useFonts } from 'expo-font';
 
 import AppNavigator from './user/Navigation/AppNavigator';
 import { AuthProvider } from './user/state/AuthContext';
+import { BadgeProvider } from './user/state/BadgeContext';
+import InAppNotificationBridge from './user/components/InAppNotificationBridge';
 
 export default function Index() {
   const [loaded] = useFonts({
@@ -21,7 +23,10 @@ export default function Index() {
   }
   return (
     <AuthProvider>
-      <AppNavigator />
+      <BadgeProvider>
+        <InAppNotificationBridge />
+        <AppNavigator />
+      </BadgeProvider>
     </AuthProvider>
   );
 }

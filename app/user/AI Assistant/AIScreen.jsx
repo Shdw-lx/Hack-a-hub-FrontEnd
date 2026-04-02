@@ -184,6 +184,16 @@ export default function AIScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <BackgroundPulse />
+
+      <View style={styles.maintenanceOverlay}>
+        <View style={styles.maintenanceCard}>
+          <MaterialIcons name="build" size={40} color={Colors.panelAccent} />
+          <Text style={styles.maintenanceTitle}>Under Maintenance</Text>
+          <Text style={styles.maintenanceText}>
+            This area is currently under maintenance.{'\n'}Please check back later.
+          </Text>
+        </View>
+      </View>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -380,5 +390,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 1,
     fontFamily: Fonts.display,
+  },
+
+  maintenanceOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(5, 10, 18, 0.92)',
+    zIndex: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+  },
+  maintenanceCard: {
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.panelBorder,
+    backgroundColor: 'rgba(10, 16, 24, 0.95)',
+    padding: Spacing.xl,
+    alignItems: 'center',
+    gap: Spacing.md,
+    width: '100%',
+    maxWidth: 360,
+  },
+  maintenanceTitle: {
+    color: Colors.textPrimary,
+    fontSize: 18,
+    fontFamily: Fonts.title,
+    textTransform: 'uppercase',
+    letterSpacing: 1.4,
+    marginTop: Spacing.sm,
+  },
+  maintenanceText: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontFamily: Fonts.body,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });
