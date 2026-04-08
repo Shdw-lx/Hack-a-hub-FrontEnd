@@ -37,6 +37,7 @@ import { uploadImage } from '../../../src/api/upload';
 import { sendPushToUser } from '../../../src/api/push';
 import { useAuth } from '../state/AuthContext';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
+import { prefetchImages } from '../services/imageCache';
 
 const fallbackAvatar = require('../../../assets/images/hackahublogo.png');
 
@@ -131,6 +132,15 @@ export default function ChatRoomScreen({
     }, 100);
     return () => clearTimeout(timer);
   }, [resolvedMessages.length]);
+
+  useEffect(() => {
+    const messageImageUris = resolvedMessages
+      .map((item) => (isLikelyImageUrl(item?.text) ? String(item.text).trim() : null))
+      .filter(Boolean);
+    const avatarUri =
+      typeof resolvedReceiver?.avatar === 'string' ? resolvedReceiver.avatar : null;
+    prefetchImages(avatarUri ? [avatarUri, ...messageImageUris] : messageImageUris);
+  }, [resolvedMessages, resolvedReceiver?.avatar]);
 
   useEffect(() => {
     const showEvent = isAndroid ? 'keyboardDidShow' : 'keyboardWillShow';
@@ -841,14 +851,14 @@ function SwipeToReply({ children, enabled = true, onReply }) {
       onPanResponderRelease: () => {
         const didTrigger = triggered.current;
         triggered.current = false;
-        Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(translateX, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
         if (didTrigger) {
           onReply?.();
         }
       },
       onPanResponderTerminate: () => {
         triggered.current = false;
-        Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(translateX, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
       },
     })
   ).current;

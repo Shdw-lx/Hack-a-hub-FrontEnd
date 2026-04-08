@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 
 import AppNavigator from './user/Navigation/AppNavigator';
 import { AuthProvider } from './user/state/AuthContext';
 import { BadgeProvider } from './user/state/BadgeContext';
 import InAppNotificationBridge from './user/components/InAppNotificationBridge';
+import { warmStartupCache } from './user/services/startupCache';
 
 export default function Index() {
   const [loaded] = useFonts({
@@ -17,8 +19,28 @@ export default function Index() {
     'Rajdhani-SemiBold': require('../assets/fonts/Rajdhani/Rajdhani-SemiBold.ttf'),
     'Rajdhani-Bold': require('../assets/fonts/Rajdhani/Rajdhani-Bold.ttf'),
   });
+  const [cacheReady, setCacheReady] = useState(false);
 
-  if (!loaded) {
+  useEffect(() => {
+    let mounted = true;
+    if (!loaded) {
+      return () => {
+        mounted = false;
+      };
+    }
+
+    warmStartupCache().finally(() => {
+      if (mounted) {
+        setCacheReady(true);
+      }
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [loaded]);
+
+  if (!loaded || !cacheReady) {
     return null;
   }
   return (

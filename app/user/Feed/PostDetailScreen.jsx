@@ -22,6 +22,7 @@ import { useAppAlert } from '../components/AppAlertProvider';
 import { addComment, deleteComment, getPostById, reportComment, toggleLike, updateComment } from '../../../src/api/posts';
 import { useAuth } from '../state/AuthContext';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
+import { prefetchImages } from '../services/imageCache';
 
 export default function PostDetailScreen({ onBack, postId, onComment, route, navigation }) {
   const { token, user, profile } = useAuth();
@@ -62,6 +63,13 @@ export default function PostDetailScreen({ onBack, postId, onComment, route, nav
   useEffect(() => {
     loadPost();
   }, [loadPost]);
+
+  useEffect(() => {
+    if (!post?.image || typeof post.image !== 'string') {
+      return;
+    }
+    prefetchImages([post.image]);
+  }, [post?.image]);
 
   useFocusEffect(
     useCallback(() => {

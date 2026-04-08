@@ -23,6 +23,7 @@ import { listPosts, toggleLike } from '../../../src/api/posts';
 import { startConversation } from '../../../src/api/chat';
 import { useAuth } from '../state/AuthContext';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
+import { prefetchImages } from '../services/imageCache';
 
 export default function FeedScreen({
   onOpenPost,
@@ -111,6 +112,13 @@ export default function FeedScreen({
     }
   }, [refreshToken]);
 
+  useEffect(() => {
+    const imageUris = feedPosts
+      .map((item) => item?.image)
+      .filter((image) => typeof image === 'string');
+    prefetchImages(imageUris);
+  }, [feedPosts]);
+
   const handleToggleLike = async (postId) => {
     if (!token || !postId) {
       return;
@@ -172,7 +180,7 @@ export default function FeedScreen({
       <BackgroundPulse />
       <ScrollView
         style={styles.container}
-        contentContainerStyle={[styles.content, contentStyle]}
+        contentContainerStyle={[styles.screenContent, contentStyle]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -539,7 +547,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  content: {
+  screenContent: {
     padding: Spacing.xl,
     paddingTop: Spacing.xl,
     paddingBottom: Spacing.xl + Spacing.md,

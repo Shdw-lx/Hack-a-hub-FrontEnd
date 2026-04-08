@@ -14,6 +14,7 @@ import { listConversations } from '../../../src/api/chat';
 import { getUser } from '../../../src/api/users';
 import { useAuth } from '../state/AuthContext';
 import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
+import { prefetchImages } from '../services/imageCache';
 
 export default function ChatListScreen({ onOpenChat, onNewChat, onViewHistory, navigation }) {
   const { contentStyle } = useResponsive();
@@ -95,6 +96,14 @@ export default function ChatListScreen({ onOpenChat, onNewChat, onViewHistory, n
       parent.setParams({ unreadCount: totalUnread });
     }
   }, [navigation, totalUnread]);
+
+  useEffect(() => {
+    const uris = [
+      ...chats.map((chat) => chat?.receiver?.avatar),
+      ...Object.values(userCache).map((item) => item?.photoURL),
+    ].filter((item) => typeof item === 'string');
+    prefetchImages(uris);
+  }, [chats, userCache]);
 
   return (
     <View style={styles.container}>

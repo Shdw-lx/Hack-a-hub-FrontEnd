@@ -1,4 +1,5 @@
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Platform } from 'react-native';
 import { useEffect, useRef } from 'react';
 
 import WaveformStrip from './WaveformStrip';
@@ -19,12 +20,12 @@ export default function ChatBubble({ text, from, type = 'text', duration = '0:14
         Animated.timing(floatAnim, {
           toValue: 1,
           duration: 1400,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(floatAnim, {
           toValue: 0,
           duration: 1400,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );

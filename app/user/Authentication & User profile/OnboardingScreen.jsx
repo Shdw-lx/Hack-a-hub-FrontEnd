@@ -1,5 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Animated,
+  Image,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import BackgroundPulse from '../components/BackgroundPulse';
@@ -12,11 +22,14 @@ import { Colors, Fonts, Radius, Spacing } from '../styles/theme';
 const logo = require('../../../assets/images/logohah.png');
 
 export default function OnboardingScreen({ navigation }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const scrollRef = useRef(null);
   const scrollX = useRef(new Animated.Value(0)).current;
   const [index, setIndex] = useState(0);
   const { showAlert } = useAppAlert();
+  const isWeb = Platform.OS === 'web';
+  const pageWidth = Math.max(1, Math.floor(width));
+  const carouselMinHeight = Math.max(360, height - 300);
 
   const pages = useMemo(
     () => [
@@ -70,10 +83,10 @@ export default function OnboardingScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <BackgroundPulse />
       <View style={styles.topBar}>
-        <Pressable style={styles.skipButton} onPress={handleSkip}>
+        <Pressable style={styles.skipButton} onPress={handleSkip} hitSlop={8}>
           <Text style={styles.skipText}>Skip</Text>
         </Pressable>
       </View>
@@ -90,38 +103,55 @@ export default function OnboardingScreen({ navigation }) {
       <Animated.ScrollView
         ref={scrollRef}
         horizontal
-        pagingEnabled
+        pagingEnabled={!isWeb}
+        snapToInterval={isWeb ? pageWidth : undefined}
+        snapToAlignment={isWeb ? 'start' : undefined}
+        decelerationRate={isWeb ? 'fast' : 'normal'}
+        disableIntervalMomentum={isWeb}
+        directionalLockEnabled
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
+        style={styles.pager}
+        contentContainerStyle={[
+          styles.pagerContent,
+          { minHeight: carouselMinHeight },
+        ]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-          useNativeDriver: true,
+          useNativeDriver: false,
         })}
+        onScrollEndDrag={(event) => {
+          if (!isWeb) {
+            return;
+          }
+          const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
+          setIndex(Math.max(0, Math.min(pages.length - 1, next)));
+        }}
         onMomentumScrollEnd={(event) => {
-          const next = Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width));
+          const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
           setIndex(Math.max(0, Math.min(pages.length - 1, next)));
         }}>
         {pages.map((page, idx) => (
-          <View key={page.key} style={[styles.page, { width }]}>
+          <View key={page.key} style={[styles.page, { width: pageWidth }]}>
             <Animated.View
               style={[
                 styles.card,
                 {
                   opacity: scrollX.interpolate({
-                    inputRange: [(idx - 1) * width, idx * width, (idx + 1) * width],
+                    inputRange: [(idx - 1) * pageWidth, idx * pageWidth, (idx + 1) * pageWidth],
                     outputRange: [0.35, 1, 0.35],
                     extrapolate: 'clamp',
                   }),
                   transform: [
                     {
                       translateY: scrollX.interpolate({
-                        inputRange: [(idx - 1) * width, idx * width, (idx + 1) * width],
+                        inputRange: [(idx - 1) * pageWidth, idx * pageWidth, (idx + 1) * pageWidth],
                         outputRange: [14, 0, 14],
                         extrapolate: 'clamp',
                       }),
                     },
                     {
                       scale: scrollX.interpolate({
-                        inputRange: [(idx - 1) * width, idx * width, (idx + 1) * width],
+                        inputRange: [(idx - 1) * pageWidth, idx * pageWidth, (idx + 1) * pageWidth],
                         outputRange: [0.98, 1, 0.98],
                         extrapolate: 'clamp',
                       }),
@@ -145,21 +175,21 @@ export default function OnboardingScreen({ navigation }) {
                     styles.dot,
                     {
                       opacity: scrollX.interpolate({
-                        inputRange: [(dot - 1) * width, dot * width, (dot + 1) * width],
+                        inputRange: [(dot - 1) * pageWidth, dot * pageWidth, (dot + 1) * pageWidth],
                         outputRange: [0.35, 1, 0.35],
                         extrapolate: 'clamp',
                       }),
                       transform: [
                         {
                           scale: scrollX.interpolate({
-                            inputRange: [(dot - 1) * width, dot * width, (dot + 1) * width],
+                            inputRange: [(dot - 1) * pageWidth, dot * pageWidth, (dot + 1) * pageWidth],
                             outputRange: [0.9, 1.15, 0.9],
                             extrapolate: 'clamp',
                           }),
                         },
                       ],
                       backgroundColor: scrollX.interpolate({
-                        inputRange: [(dot - 1) * width, dot * width, (dot + 1) * width],
+                        inputRange: [(dot - 1) * pageWidth, dot * pageWidth, (dot + 1) * pageWidth],
                         outputRange: [
                           'rgba(90, 220, 255, 0.12)',
                           'rgba(90, 220, 255, 0.65)',
@@ -182,7 +212,7 @@ export default function OnboardingScreen({ navigation }) {
           onPress={handleNext}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -197,6 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   skipButton: {
+    minHeight: 40,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.sm,
@@ -223,6 +254,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.md,
+  },
+  pager: {
+    flexGrow: 0,
+  },
+  pagerContent: {
+    alignItems: 'stretch',
   },
   heroInner: {
     alignItems: 'center',

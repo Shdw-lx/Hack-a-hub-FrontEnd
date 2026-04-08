@@ -72,7 +72,7 @@ export default function TerminalScreen({ onBack, navigation }) {
     }, [fetchNotifs])
   );
 
-  useEffect(() => {
+  /*useEffect(() => {
     if (!token || !items.length) return;
     const missing = items.map((event) => event?.fromUid).filter((uid) => uid && !userCache[uid]);
     if (!missing.length) return;
@@ -103,11 +103,57 @@ export default function TerminalScreen({ onBack, navigation }) {
     return () => {
       mounted = false;
     };
-  }, [items, token, userCache]);
+  }, [items, token]);*/
 
   useEffect(() => {
-    fetchUnread();
-  }, [fetchUnread]);
+
+    if (!token || !items.length) return;
+
+    const missing = items
+      .map((event) => event?.fromUid)
+      .filter((uid) => uid && !userCache[uid]);
+
+      if (!missing.length) return;
+
+      const unique = Array.from(new Set(missing));
+
+      let mounted = true;
+
+      (async() => {
+
+        const results = await Promise.all(
+          unique.map(async (uid) => {
+
+            try {
+
+              const data = await getUser(uid, token);
+              return { uid, username: data?.username, photoURL: data?.photoURL };
+            } catch {
+              return { uid, username: null, photoURL: null };
+            }
+          })
+        );
+
+        if (!mounted) return;
+
+        setUserCache((prev) => {
+
+          const next = { ...prev };
+
+          results.forEach((item) => {
+
+            if (item.uid)
+              next[item.uid] = item;
+          });
+          return next;
+        });
+      })();
+
+      return () => {
+
+        mounted = false;
+      };
+  }, [items, token]);  
 
   const handleMarkAll = async () => {
     if (!token) return;
