@@ -6,6 +6,8 @@ import { AuthProvider } from './user/state/AuthContext';
 import { BadgeProvider } from './user/state/BadgeContext';
 import InAppNotificationBridge from './user/components/InAppNotificationBridge';
 import { warmStartupCache } from './user/services/startupCache';
+import Loader from './user/components/Loader';
+import { AppAlertProvider } from './user/components/AppAlertProvider';
 
 export default function Index() {
   const [loaded] = useFonts({
@@ -22,18 +24,33 @@ export default function Index() {
   const [cacheReady, setCacheReady] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    if (!loaded) {
-      return () => {
-        mounted = false;
-      };
-    }
 
-    warmStartupCache().finally(() => {
-      if (mounted) {
+    let mounted = true;
+
+    const timeout = setTimeout(() => {
+
+      if (mounted)
         setCacheReady(true);
+
+    }, 5000);
+
+    const init = async() => {
+
+      try {
+
+        await warmStartupCache();
+      } catch (e) {
+
+        console.log("Error warming startup cache:", e);
+      } finally {
+
+        if (mounted)
+          setCacheReady(true);
+          clearTimeout(timeout)
       }
-    });
+    };
+
+    if (loaded) init();
 
     return () => {
       mounted = false;
@@ -41,14 +58,16 @@ export default function Index() {
   }, [loaded]);
 
   if (!loaded || !cacheReady) {
-    return null;
+    return <Loader />;
   }
   return (
-    <AuthProvider>
-      <BadgeProvider>
-        <InAppNotificationBridge />
-        <AppNavigator />
-      </BadgeProvider>
-    </AuthProvider>
+    <AppAlertProvider>
+      <AuthProvider>
+        <BadgeProvider>
+          <InAppNotificationBridge />
+          <AppNavigator />
+        </BadgeProvider>
+      </AuthProvider>
+    </AppAlertProvider>
   );
 }
